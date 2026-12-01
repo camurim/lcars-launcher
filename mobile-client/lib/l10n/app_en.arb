@@ -134,5 +134,10 @@
   "btnSavePage": "SAVE PAGE",
   "blockTypeCountdown": "Countdown Panel (Target Date)",
   "fieldTargetDate": "TARGET DATE",
-  "fieldStartDate": "START DATE"
+  "fieldStartDate": "START DATE",
+  "sideWebEditor": "WEB EDITOR",
+  "webEditorTitle": "WEB LAYOUT EDITOR",
+  "webEditorDescription": "Start a local HTTP server on this device to edit pages and blocks comfortably from your PC browser (Wi-Fi or USB).",
+  "btnStartWebEditor": "START WEB EDITOR",
+  "btnStopWebEditor": "STOP WEB EDITOR"
 }

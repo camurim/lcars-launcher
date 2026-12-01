@@ -368,4 +368,20 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get fieldStartDate => 'FECHA INICIAL';
+
+  @override
+  String get sideWebEditor => 'EDITOR WEB';
+
+  @override
+  String get webEditorTitle => 'EDITOR WEB DE PANELES';
+
+  @override
+  String get webEditorDescription =>
+      'Inicia un servidor HTTP local en este dispositivo para editar páginas y bloques cómodamente desde el navegador del PC (Wi-Fi o USB).';
+
+  @override
+  String get btnStartWebEditor => 'INICIAR EDITOR WEB';
+
+  @override
+  String get btnStopWebEditor => 'DETENER EDITOR WEB';
 }

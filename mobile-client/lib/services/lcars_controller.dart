@@ -11,6 +11,7 @@ import 'http_panel_service.dart';
 import 'lcars_feedback.dart';
 import 'lcars_transport.dart';
 import 'local_device_service.dart';
+import 'web_editor_server.dart';
 
 /// Controlador principal de estado do Mobile Client LCARS:
 /// gerencia transporte, reconexão automática, sensores locais, layout e feedback.
@@ -27,6 +28,7 @@ class LcarsController extends ChangeNotifier {
   final LcarsFeedback feedback;
   LocalDeviceService? _localDevice;
   HttpPanelService? _httpPanelService;
+  WebEditorServer? _webEditorServer;
   final FlutterSecureStorage _secureStorage;
   final Battery _battery;
   final Uuid _uuid = const Uuid();
@@ -34,6 +36,12 @@ class LcarsController extends ChangeNotifier {
   LocalDeviceService get localDevice => _localDevice ??= LocalDeviceService();
   HttpPanelService get httpPanelService =>
       _httpPanelService ??= HttpPanelService();
+  WebEditorServer get _webEditor => _webEditorServer ??= WebEditorServer();
+
+  bool get isWebEditorRunning => _webEditorServer?.isRunning ?? false;
+  String get webEditorPin => _webEditorServer?.sessionPin ?? '';
+  List<String> get webEditorUrls => _webEditorServer?.accessUrls ?? const [];
+  String get webEditorUsbUrl => _webEditorServer?.usbAccessUrl ?? '';
 
   LcarsConnectionStatus status = LcarsConnectionStatus.standbyOffline;
   TelemetryData telemetry = TelemetryData.empty;
@@ -863,6 +871,46 @@ class LcarsController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> startWebEditor() async {
+    await _webEditor.start(
+      getState: () async {
+        final apps = await localDevice.listInstalledApps();
+        return {
+          'layout': layout.toLayoutSyncPayload(direction: 'push'),
+          'actions': availableActions.map((a) => a.toJson()).toList(),
+          'installed_apps': apps
+              .map((a) => {'name': a.name, 'package': a.packageName})
+              .toList(),
+          'local_controls': kLocalDeviceControls,
+        };
+      },
+      onApplyLayout: applyLayoutFromWebEditor,
+    );
+    statusLog = 'EDITOR WEB ATIVO (PORTA ${_webEditor.port} • PIN $webEditorPin)';
+    unawaited(feedback.playConfirm());
+    notifyListeners();
+  }
+
+  Future<void> stopWebEditor() async {
+    await _webEditorServer?.stop();
+    statusLog = 'EDITOR WEB ENCERRADO';
+    unawaited(feedback.playTap());
+    notifyListeners();
+  }
+
+  Future<void> applyLayoutFromWebEditor(LcarsLayoutConfig newLayout) async {
+    if (activePageIndex >= newLayout.pages.length) {
+      activePageIndex = newLayout.pages.length - 1;
+    }
+    await _commitPages(newLayout.pages);
+    unawaited(refreshHttpPanels());
+    unawaited(refreshCommandPanels());
+    statusLog =
+        'EDITOR WEB: LAYOUT APLICADO (${layout.pages.length} PÁG / ${layout.allBlocks.length} BLOCOS)';
+    unawaited(feedback.playConfirm());
+    notifyListeners();
+  }
+
   Future<void> pullLayoutBackupFromPc() async {
     if (!isPcOnline || _authToken == null) return;
     await transport.send(
@@ -1060,6 +1108,7 @@ class LcarsController extends ChangeNotifier {
     _reconnectTimer?.cancel();
     unawaited(_msgSub?.cancel());
     unawaited(_statusSub?.cancel());
+    unawaited(_webEditorServer?.stop());
     unawaited(transport.disconnect());
     unawaited(feedback.dispose());
     super.dispose();

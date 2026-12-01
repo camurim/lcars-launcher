@@ -801,6 +801,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'START DATE'**
   String get fieldStartDate;
+
+  /// No description provided for @sideWebEditor.
+  ///
+  /// In en, this message translates to:
+  /// **'WEB EDITOR'**
+  String get sideWebEditor;
+
+  /// No description provided for @webEditorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'WEB LAYOUT EDITOR'**
+  String get webEditorTitle;
+
+  /// No description provided for @webEditorDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a local HTTP server on this device to edit pages and blocks comfortably from your PC browser (Wi-Fi or USB).'**
+  String get webEditorDescription;
+
+  /// No description provided for @btnStartWebEditor.
+  ///
+  /// In en, this message translates to:
+  /// **'START WEB EDITOR'**
+  String get btnStartWebEditor;
+
+  /// No description provided for @btnStopWebEditor.
+  ///
+  /// In en, this message translates to:
+  /// **'STOP WEB EDITOR'**
+  String get btnStopWebEditor;
 }
 
 class _AppLocalizationsDelegate

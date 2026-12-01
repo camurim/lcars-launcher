@@ -116,5 +116,10 @@
   "btnSavePage": "GUARDAR PÁGINA",
   "blockTypeCountdown": "Cuenta Regresiva (Fecha Objetivo)",
   "fieldTargetDate": "FECHA OBJETIVO",
-  "fieldStartDate": "FECHA INICIAL"
+  "fieldStartDate": "FECHA INICIAL",
+  "sideWebEditor": "EDITOR WEB",
+  "webEditorTitle": "EDITOR WEB DE PANELES",
+  "webEditorDescription": "Inicia un servidor HTTP local en este dispositivo para editar páginas y bloques cómodamente desde el navegador del PC (Wi-Fi o USB).",
+  "btnStartWebEditor": "INICIAR EDITOR WEB",
+  "btnStopWebEditor": "DETENER EDITOR WEB"
 }

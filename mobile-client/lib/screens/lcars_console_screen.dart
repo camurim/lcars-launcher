@@ -213,6 +213,14 @@ class _LcarsConsoleScreenState extends State<LcarsConsoleScreen>
                                     ),
                                     const SizedBox(height: 6),
                                     _SideBarTile(
+                                      label: l10n.sideWebEditor,
+                                      color: controller.isWebEditorRunning
+                                          ? LcarsColors.amber
+                                          : LcarsColors.gold,
+                                      onTap: () => _openWebEditorDialog(context),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    _SideBarTile(
                                       label: l10n.sideDone,
                                       color: LcarsColors.skyBlue,
                                       onTap: controller.toggleBlueprintMode,
@@ -610,6 +618,13 @@ class _LcarsConsoleScreenState extends State<LcarsConsoleScreen>
     await showDialog<void>(
       context: context,
       builder: (ctx) => _BackupRestoreDialog(controller: controller),
+    );
+  }
+
+  Future<void> _openWebEditorDialog(BuildContext context) async {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => _WebEditorDialog(controller: controller),
     );
   }
 
@@ -1958,6 +1973,168 @@ class _BackupRestoreDialogState extends State<_BackupRestoreDialog> {
           child: Text(l10n.sideDone),
         ),
       ],
+    );
+  }
+}
+
+class _WebEditorDialog extends StatefulWidget {
+  final LcarsController controller;
+
+  const _WebEditorDialog({required this.controller});
+
+  @override
+  State<_WebEditorDialog> createState() => _WebEditorDialogState();
+}
+
+class _WebEditorDialogState extends State<_WebEditorDialog> {
+  bool _busy = false;
+  String? _message;
+
+  Future<void> _toggleServer() async {
+    setState(() {
+      _busy = true;
+      _message = null;
+    });
+    try {
+      if (widget.controller.isWebEditorRunning) {
+        await widget.controller.stopWebEditor();
+      } else {
+        await widget.controller.startWebEditor();
+      }
+    } catch (err) {
+      if (mounted) setState(() => _message = '$err');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return ListenableBuilder(
+      listenable: widget.controller,
+      builder: (context, _) {
+        final running = widget.controller.isWebEditorRunning;
+        final urls = widget.controller.webEditorUrls;
+        final usbUrl = widget.controller.webEditorUsbUrl;
+        final pin = widget.controller.webEditorPin;
+
+        return AlertDialog(
+          backgroundColor: const Color(0xFF111116),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: const BorderSide(color: LcarsColors.gold, width: 2),
+          ),
+          title: Text(
+            l10n.webEditorTitle,
+            style: const TextStyle(color: LcarsColors.amber, fontSize: 16),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  l10n.webEditorDescription,
+                  style: const TextStyle(
+                    color: LcarsColors.textLight,
+                    fontSize: 12,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor:
+                        running ? LcarsColors.redAlert : LcarsColors.amber,
+                    foregroundColor: Colors.black,
+                  ),
+                  onPressed: _busy ? null : _toggleServer,
+                  child: Text(
+                    running
+                        ? l10n.btnStopWebEditor
+                        : l10n.btnStartWebEditor,
+                  ),
+                ),
+                if (running) ...[
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: LcarsColors.amber),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'PIN: $pin',
+                          style: const TextStyle(
+                            color: LcarsColors.amber,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 3,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        if (urls.isNotEmpty) ...[
+                          const Text(
+                            'Wi-Fi:',
+                            style: TextStyle(
+                              color: LcarsColors.skyBlue,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          for (final u in urls)
+                            SelectableText(
+                              u,
+                              style: const TextStyle(
+                                color: LcarsColors.textLight,
+                                fontSize: 12,
+                              ),
+                            ),
+                          const SizedBox(height: 8),
+                        ],
+                        const Text(
+                          'USB (PC): adb forward tcp:8787 tcp:8787',
+                          style: TextStyle(
+                            color: LcarsColors.lavender,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        SelectableText(
+                          usbUrl,
+                          style: const TextStyle(
+                            color: LcarsColors.textLight,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                if (_message != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    _message!,
+                    style: const TextStyle(
+                      color: LcarsColors.redAlert,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(l10n.sideDone),
+            ),
+          ],
+        );
+      },
     );
   }
 }
