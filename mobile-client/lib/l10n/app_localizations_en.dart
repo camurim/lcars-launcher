@@ -357,4 +357,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get btnSavePage => 'SAVE PAGE';
+
+  @override
+  String get blockTypeCountdown => 'Countdown Panel (Target Date)';
+
+  @override
+  String get fieldTargetDate => 'TARGET DATE';
+
+  @override
+  String get fieldStartDate => 'START DATE';
 }

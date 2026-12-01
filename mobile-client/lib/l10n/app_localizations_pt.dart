@@ -360,4 +360,13 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get btnSavePage => 'SALVAR PÁGINA';
+
+  @override
+  String get blockTypeCountdown => 'Contagem Regressiva (Data Alvo)';
+
+  @override
+  String get fieldTargetDate => 'DATA ALVO';
+
+  @override
+  String get fieldStartDate => 'DATA INICIAL';
 }

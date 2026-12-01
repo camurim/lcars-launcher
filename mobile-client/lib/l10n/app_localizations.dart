@@ -783,6 +783,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'SAVE PAGE'**
   String get btnSavePage;
+
+  /// No description provided for @blockTypeCountdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Countdown Panel (Target Date)'**
+  String get blockTypeCountdown;
+
+  /// No description provided for @fieldTargetDate.
+  ///
+  /// In en, this message translates to:
+  /// **'TARGET DATE'**
+  String get fieldTargetDate;
+
+  /// No description provided for @fieldStartDate.
+  ///
+  /// In en, this message translates to:
+  /// **'START DATE'**
+  String get fieldStartDate;
 }
 
 class _AppLocalizationsDelegate

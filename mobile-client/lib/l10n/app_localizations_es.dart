@@ -359,4 +359,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get btnSavePage => 'GUARDAR PÁGINA';
+
+  @override
+  String get blockTypeCountdown => 'Cuenta Regresiva (Fecha Objetivo)';
+
+  @override
+  String get fieldTargetDate => 'FECHA OBJETIVO';
+
+  @override
+  String get fieldStartDate => 'FECHA INICIAL';
 }
