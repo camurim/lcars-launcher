@@ -113,5 +113,8 @@
   "dialogNewPageTitle": "NOVA PÁGINA",
   "dialogEditPageTitle": "EDITAR PÁGINA",
   "fieldPageTitle": "NOME DA PÁGINA",
-  "btnSavePage": "SALVAR PÁGINA"
+  "btnSavePage": "SALVAR PÁGINA",
+  "blockTypeCountdown": "Contagem Regressiva (Data Alvo)",
+  "fieldTargetDate": "DATA ALVO",
+  "fieldStartDate": "DATA INICIAL"
 }

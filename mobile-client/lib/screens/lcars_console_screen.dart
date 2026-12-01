@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:uuid/uuid.dart';
 import '../l10n/app_localizations.dart';
 import '../protocol/lcars_protocol.dart';
+import '../services/countdown_service.dart';
 import '../services/http_panel_service.dart';
 import '../services/lcars_controller.dart';
 import '../services/local_device_service.dart';
@@ -425,7 +426,9 @@ class _LcarsConsoleScreenState extends State<LcarsConsoleScreen>
           blk.metricKey != null && blk.metricKey!.startsWith('cmd:');
       final isHttpPanel =
           blk.metricKey != null && blk.metricKey!.startsWith('http:');
-      final resolved = _resolveInfoMetric(blk);
+      final isCountdownPanel =
+          blk.metricKey != null && blk.metricKey!.startsWith('countdown:');
+      final resolved = _resolveInfoMetric(context, blk);
 
       final isBlockAlarm = controller.activeAlarmBlockIds.contains(blk.id) &&
           (blk.alarmMode == 'visual' || blk.alarmMode == 'both');
@@ -438,9 +441,11 @@ class _LcarsConsoleScreenState extends State<LcarsConsoleScreen>
         history: controller.historyFor(blk.metricKey),
         alarmActive: isBlockAlarm,
         alarmPulse: isBlockAlarm ? alarmPulse : 0.0,
-        sourceTag: isHttpPanel
-            ? 'HTTP'
-            : (isCommandOutput ? 'CMD' : (isPcMetric ? 'PC' : 'LOCAL')),
+        sourceTag: isCountdownPanel
+            ? 'DATE'
+            : (isHttpPanel
+                ? 'HTTP'
+                : (isCommandOutput ? 'CMD' : (isPcMetric ? 'PC' : 'LOCAL'))),
         color: color,
         offline: isPcMetric && !controller.isPcOnline,
         blueprintMode: editing,
@@ -538,8 +543,20 @@ class _LcarsConsoleScreenState extends State<LcarsConsoleScreen>
     );
   }
 
-  ({String value, double? progress}) _resolveInfoMetric(LcarsBlockConfig blk) {
+  ({String value, double? progress}) _resolveInfoMetric(
+    BuildContext context,
+    LcarsBlockConfig blk,
+  ) {
     final metricKey = blk.metricKey;
+    final countdownCfg = CountdownConfig.tryParseMetricKey(metricKey);
+    if (countdownCfg != null) {
+      final eval = evaluateCountdown(countdownCfg, controller.now);
+      final lang = Localizations.localeOf(context).languageCode;
+      return (
+        value: formatCountdownText(eval, lang),
+        progress: eval.progress,
+      );
+    }
     if (metricKey != null && metricKey.startsWith('http:')) {
       final output = controller.httpOutputs[blk.id];
       return (value: output ?? 'TOQUE P/ ATUALIZAR', progress: null);
@@ -871,7 +888,7 @@ class _SideBarTile extends StatelessWidget {
   }
 }
 
-enum _EditorBlockKind { pcAction, info, httpJson, localApp, localControl }
+enum _EditorBlockKind { pcAction, info, countdown, httpJson, localApp, localControl }
 
 class _BlueprintBlockDialog extends StatefulWidget {
   final LcarsController controller;
@@ -905,6 +922,8 @@ class _BlueprintBlockDialogState extends State<_BlueprintBlockDialog> {
   String _alarmMode = 'none';
   late TextEditingController _alarmMinCtrl;
   late TextEditingController _alarmMaxCtrl;
+  late DateTime _countdownStart;
+  late DateTime _countdownTarget;
   String? _selectedAppPackage;
   String _selectedControlKey = kLocalDeviceControls.keys.first;
   List<InstalledApp> _installedApps = const [];
@@ -915,8 +934,17 @@ class _BlueprintBlockDialogState extends State<_BlueprintBlockDialog> {
     super.initState();
     final e = widget.existing;
     final existingHttp = HttpPanelConfig.tryParseMetricKey(e?.metricKey);
+    final existingCountdown = CountdownConfig.tryParseMetricKey(e?.metricKey);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    _countdownStart = existingCountdown?.startDate ?? today;
+    _countdownTarget =
+        existingCountdown?.targetDate ?? today.add(const Duration(days: 30));
+
     if (e == null) {
       _kind = _EditorBlockKind.pcAction;
+    } else if (existingCountdown != null) {
+      _kind = _EditorBlockKind.countdown;
     } else if (existingHttp != null) {
       _kind = _EditorBlockKind.httpJson;
     } else if (e.isLocalAppAction) {
@@ -987,6 +1015,12 @@ class _BlueprintBlockDialogState extends State<_BlueprintBlockDialog> {
     _alarmMinCtrl.dispose();
     _alarmMaxCtrl.dispose();
     super.dispose();
+  }
+
+  String _formatBrDate(DateTime d) {
+    final dd = d.day.toString().padLeft(2, '0');
+    final mm = d.month.toString().padLeft(2, '0');
+    return '$dd/$mm/${d.year}';
   }
 
   String _formatRefreshOption(int seconds, AppLocalizations l10n) {
@@ -1110,6 +1144,10 @@ class _BlueprintBlockDialogState extends State<_BlueprintBlockDialog> {
                   child: Text(l10n.blockTypeInfo),
                 ),
                 DropdownMenuItem(
+                  value: _EditorBlockKind.countdown,
+                  child: Text(l10n.blockTypeCountdown),
+                ),
+                DropdownMenuItem(
                   value: _EditorBlockKind.httpJson,
                   child: Text(l10n.blockTypeHttpJson),
                 ),
@@ -1194,6 +1232,87 @@ class _BlueprintBlockDialogState extends State<_BlueprintBlockDialog> {
                           });
                         },
                 ),
+            ] else if (_kind == _EditorBlockKind.countdown) ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: LcarsColors.gold,
+                        side: const BorderSide(color: LcarsColors.gold),
+                      ),
+                      onPressed: () async {
+                        final picked = await showDatePicker(
+                          context: context,
+                          initialDate: _countdownTarget,
+                          firstDate: DateTime(2000),
+                          lastDate: DateTime(2150),
+                        );
+                        if (picked != null && mounted) {
+                          setState(() => _countdownTarget = picked);
+                        }
+                      },
+                      child: Text(
+                        '${l10n.fieldTargetDate}: ${_formatBrDate(_countdownTarget)}',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: LcarsColors.lavender,
+                        side: const BorderSide(color: LcarsColors.lavender),
+                      ),
+                      onPressed: () async {
+                        final picked = await showDatePicker(
+                          context: context,
+                          initialDate: _countdownStart,
+                          firstDate: DateTime(2000),
+                          lastDate: DateTime(2150),
+                        );
+                        if (picked != null && mounted) {
+                          setState(() => _countdownStart = picked);
+                        }
+                      },
+                      child: Text(
+                        '${l10n.fieldStartDate}: ${_formatBrDate(_countdownStart)}',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String>(
+                initialValue:
+                    _displayFormat == 'gauge' ? 'gauge' : 'bar',
+                dropdownColor: const Color(0xFF1A1A22),
+                style:
+                    const TextStyle(color: LcarsColors.textLight, fontSize: 15),
+                decoration:
+                    InputDecoration(labelText: l10n.fieldDisplayFormat),
+                items: [
+                  DropdownMenuItem(
+                    value: 'bar',
+                    child: Text(l10n.formatBar),
+                  ),
+                  DropdownMenuItem(
+                    value: 'gauge',
+                    child: Text(l10n.formatGauge),
+                  ),
+                ],
+                onChanged: (v) {
+                  if (v != null) setState(() => _displayFormat = v);
+                },
+              ),
             ] else if (_kind == _EditorBlockKind.httpJson) ...[
               TextField(
                 controller: _httpUrlCtrl,
@@ -1540,6 +1659,7 @@ class _BlueprintBlockDialogState extends State<_BlueprintBlockDialog> {
                   'APP',
               _EditorBlockKind.localControl =>
                 localizedControls[_selectedControlKey] ?? 'CONTROL',
+              _EditorBlockKind.countdown => 'COUNTDOWN',
               _EditorBlockKind.httpJson => 'REST JSON',
               _EditorBlockKind.info => 'SENSOR',
             };
@@ -1554,24 +1674,36 @@ class _BlueprintBlockDialogState extends State<_BlueprintBlockDialog> {
                   : null,
               _EditorBlockKind.localControl =>
                 'local_ctrl:$_selectedControlKey',
-              _EditorBlockKind.info || _EditorBlockKind.httpJson => null,
+              _EditorBlockKind.info ||
+              _EditorBlockKind.httpJson ||
+              _EditorBlockKind.countdown =>
+                null,
             };
 
-            final isInfoBlock =
-                _kind == _EditorBlockKind.info || _kind == _EditorBlockKind.httpJson;
-            final resolvedSource = _kind == _EditorBlockKind.httpJson
+            final isInfoBlock = _kind == _EditorBlockKind.info ||
+                _kind == _EditorBlockKind.httpJson ||
+                _kind == _EditorBlockKind.countdown;
+            final resolvedSource = (_kind == _EditorBlockKind.httpJson ||
+                    _kind == _EditorBlockKind.countdown)
                 ? InfoSource.localDevice
                 : (_kind == _EditorBlockKind.info ? _infoSource : null);
-            final resolvedMetricKey = _kind == _EditorBlockKind.httpJson
-                ? HttpPanelConfig(
-                    url: _httpUrlCtrl.text.trim(),
-                    jsonPath: _httpPathCtrl.text.trim(),
-                    prefix: _httpPrefixCtrl.text,
-                    suffix: _httpSuffixCtrl.text,
-                    refreshSeconds: _httpRefreshSeconds,
-                    usePcProxy: _httpUsePcProxy,
+            final resolvedMetricKey = _kind == _EditorBlockKind.countdown
+                ? CountdownConfig(
+                    startDate: _countdownStart,
+                    targetDate: _countdownTarget,
                   ).toMetricKey()
-                : (_kind == _EditorBlockKind.info ? _selectedMetricKey : null);
+                : (_kind == _EditorBlockKind.httpJson
+                    ? HttpPanelConfig(
+                        url: _httpUrlCtrl.text.trim(),
+                        jsonPath: _httpPathCtrl.text.trim(),
+                        prefix: _httpPrefixCtrl.text,
+                        suffix: _httpSuffixCtrl.text,
+                        refreshSeconds: _httpRefreshSeconds,
+                        usePcProxy: _httpUsePcProxy,
+                      ).toMetricKey()
+                    : (_kind == _EditorBlockKind.info
+                        ? _selectedMetricKey
+                        : null));
 
             final parsedMin = double.tryParse(
                 _alarmMinCtrl.text.trim().replaceAll(',', '.'));
@@ -1588,8 +1720,10 @@ class _BlueprintBlockDialogState extends State<_BlueprintBlockDialog> {
               actionId: resolvedActionId,
               source: resolvedSource,
               metricKey: resolvedMetricKey,
-              displayFormat:
-                  _kind == _EditorBlockKind.info ? _displayFormat : 'bar',
+              displayFormat: (_kind == _EditorBlockKind.info ||
+                      _kind == _EditorBlockKind.countdown)
+                  ? _displayFormat
+                  : 'bar',
               alarmMode: _kind == _EditorBlockKind.info ? _alarmMode : 'none',
               alarmMin: _kind == _EditorBlockKind.info && _alarmMode != 'none'
                   ? parsedMin

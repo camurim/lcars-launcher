@@ -131,5 +131,8 @@
   "dialogNewPageTitle": "NEW DECK PAGE",
   "dialogEditPageTitle": "EDIT DECK PAGE",
   "fieldPageTitle": "PAGE NAME",
-  "btnSavePage": "SAVE PAGE"
+  "btnSavePage": "SAVE PAGE",
+  "blockTypeCountdown": "Countdown Panel (Target Date)",
+  "fieldTargetDate": "TARGET DATE",
+  "fieldStartDate": "START DATE"
 }

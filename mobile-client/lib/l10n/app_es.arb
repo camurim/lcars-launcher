@@ -113,5 +113,8 @@
   "dialogNewPageTitle": "NUEVA PÁGINA",
   "dialogEditPageTitle": "EDITAR PÁGINA",
   "fieldPageTitle": "NOMBRE DE LA PÁGINA",
-  "btnSavePage": "GUARDAR PÁGINA"
+  "btnSavePage": "GUARDAR PÁGINA",
+  "blockTypeCountdown": "Cuenta Regresiva (Fecha Objetivo)",
+  "fieldTargetDate": "FECHA OBJETIVO",
+  "fieldStartDate": "FECHA INICIAL"
 }

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lcars_mobile_client/protocol/lcars_protocol.dart';
+import 'package:lcars_mobile_client/services/countdown_service.dart';
 import 'package:lcars_mobile_client/services/http_panel_service.dart';
 
 void main() {
@@ -217,6 +218,29 @@ void main() {
         proxied,
       );
       expect(formatted, 'R\$ 5.42');
+    });
+
+    test('CountdownConfig calcula progresso e formata por extenso (pt/en/es)', () {
+      final cfg = CountdownConfig(
+        startDate: DateTime(2026, 12, 1),
+        targetDate: DateTime(2027, 1, 15),
+      );
+      final parsed = CountdownConfig.tryParseMetricKey(cfg.toMetricKey());
+      expect(parsed, isNotNull);
+      expect(parsed!.targetFormatted, '2027-01-15');
+
+      final eval = evaluateCountdown(parsed, DateTime(2026, 12, 10));
+      expect(eval.months, 1);
+      expect(eval.days, 5);
+      expect(eval.progress, closeTo(9 / 45, 0.001));
+      expect(formatCountdownText(eval, 'pt'), '1 mês e 5 dias');
+      expect(formatCountdownText(eval, 'en'), '1 month and 5 days');
+      expect(formatCountdownText(eval, 'es'), '1 mes y 5 días');
+
+      final todayEval = evaluateCountdown(parsed, DateTime(2027, 1, 15));
+      expect(todayEval.isToday, isTrue);
+      expect(todayEval.progress, 1.0);
+      expect(formatCountdownText(todayEval, 'pt'), 'HOJE!');
     });
   });
 }
